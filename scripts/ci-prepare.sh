@@ -109,6 +109,18 @@ fi
 rustup toolchain install "$RUST_CHANNEL" --profile minimal --component rust-src
 rustup default "$RUST_CHANNEL"
 
+# The later build steps run with Codemagic's default PATH, which does not include
+# $HOME/.cargo/bin, so the NativeMetal plugin build fails with "cargo: missing".
+# Put cargo/rustc/rustup onto the default PATH (same approach used for ipsw above).
+export PATH="$HOME/.cargo/bin:$PATH"
+command -v cargo >/dev/null || { echo "FATAL: cargo not found after rustup install" >&2; exit 1; }
+command -v rustc >/dev/null || { echo "FATAL: rustc not found after rustup install" >&2; exit 1; }
+for b in cargo rustc rustup; do
+  ln -sf "$HOME/.cargo/bin/$b" /usr/local/bin/$b 2>/dev/null || true
+done
+cargo --version
+rustc --version
+
 echo "=== Dualboot patch and layout check ==="
 "$PYTHON" scripts/apply-dualboot-patch.py
 "$PYTHON" scripts/apply-dualboot-patch.py --verify

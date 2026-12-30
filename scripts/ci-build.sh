@@ -3,6 +3,10 @@
 # Equivalent to .github/workflows/macos-lab.yml with page_size=16k, ram=12gb, root_storage=true.
 set -euo pipefail
 
+# Ensure the Rust toolchain (installed in the previous step) is on PATH for the
+# NativeMetal plugin build. Belt-and-braces with the /usr/local/bin symlinks.
+export PATH="$HOME/.cargo/bin:$PATH"
+
 DEVICE="$CM_BUILD_DIR"
 CORE="$DEVICE/UniXNU"
 WORK="$CORE/out/sheng/macos-27.3-26C5035r/sheng_macos"
