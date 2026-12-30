@@ -46,6 +46,9 @@ Build customisations versus the stock v1.1.2 tag:
 WARNING: userdata-root.json contains a HARDCODED flash_command
          "fastboot flash userdata ...". It is WRONG for this dual-system device.
          Never run it. The macOS root image belongs to the unixnu (sda30) partition.
+         The official dual-system partition guide says the same: "the default build
+         command may still target Android's userdata. Image-builder and UFS-driver
+         configuration remain separate tasks" (unixnu.com/porting/dual-system-partition).
 
 This build produced images only. No flashing has been performed.
 EOF

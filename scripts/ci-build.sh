@@ -31,6 +31,8 @@ scripts/package.sh \
 
 echo "=== build root storage (verified root windows) ==="
 cd "$CORE"
+# Official build guide recommends a dry run before the large userdata step.
+./unixnu build userdata -D "$DEVICE" --os macos-27 --dry-run
 python3 - <<'PY'
 import os, subprocess, sys
 sys.path.insert(0, 'scripts')

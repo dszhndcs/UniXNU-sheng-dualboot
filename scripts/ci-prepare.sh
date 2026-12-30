@@ -50,7 +50,10 @@ brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup unifdef openss
 
 if ! python3 -c 'import tomllib' 2>/dev/null; then
   brew install python@3.14
-  PYTHON="$(brew --prefix python@3.14)/bin/python3.14"
+  # Make the later steps' plain `python3` resolve to 3.14 as well (they need tomllib).
+  mkdir -p "$DEVICE/.ci-bin"
+  ln -sf "$(brew --prefix python@3.14)/bin/python3.14" "$DEVICE/.ci-bin/python3"
+  PYTHON="$DEVICE/.ci-bin/python3"
 else
   PYTHON="$(command -v python3)"
 fi
@@ -73,8 +76,9 @@ ln -sf "$LLD_PREFIX/bin/lld-link" "$TOOLCHAIN_DIR/lld-link"
   echo "UNIXNU_ROOT=$DEVICE/UniXNU"
   echo "UNIXNU_IPSW_JOBS=16"
 } >> "$CM_ENV"
-echo "$HOME/.cargo/bin" >> "$CM_BUILD_DIR/.path_extras"
-echo "$BISON_PREFIX/bin" >> "$CM_BUILD_DIR/.path_extras"
+EXTRA_PATH="$HOME/.cargo/bin:$BISON_PREFIX/bin"
+if [ -d "$DEVICE/.ci-bin" ]; then EXTRA_PATH="$DEVICE/.ci-bin:$EXTRA_PATH"; fi
+echo "PATH=$EXTRA_PATH:$PATH" >> "$CM_ENV"
 
 RUST_CHANNEL="stable"
 if [ -f "$DEVICE/NativeMetal/rust-toolchain.toml" ]; then
