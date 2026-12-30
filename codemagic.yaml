@@ -5,9 +5,8 @@ workflows:
   sheng-macos-27-dualboot:
     name: sheng macOS 27.3 dualboot rebuild (v1.1.2)
     instance_type: mac_mini_m2
-    max_build_duration: 360
+    max_build_duration: 120
     environment:
-      xcode: latest
       vars:
         # Official public default platform seed; matches the existing installation unless
         # the previous build used a custom unique_chip_id.
@@ -24,7 +23,8 @@ workflows:
         - push
       branch_patterns:
         - pattern: sheng-dualboot-rebuild
-          include_source: true
+          include: true
+          source: true
     scripts:
       - name: Pinned sources, toolchain, dualboot patch and layout check
         script: bash scripts/ci-prepare.sh
