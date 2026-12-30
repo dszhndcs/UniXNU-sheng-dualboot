@@ -12,7 +12,13 @@ DEVICE="$CM_BUILD_DIR"
 CORE="$DEVICE/UniXNU"
 WORK="$CORE/out/sheng/macos-27.3-26C5035r/sheng_macos"
 export UNIXNU_ROOT="$CORE"
-export UNIXNU_UNIQUE_CHIP_ID="${UNIXNU_UNIQUE_CHIP_ID:-00000001}"
+export UNIXNU_UNIQUE_CHIP_ID="${UNIXNU_UNIQUE_CHIP_ID:-}"
+# Refuse the official default seed: a shared 00000001 collides across devices and
+# gets the Apple ID locked. A unique per-device seed is required (see codemagic.yaml).
+if [ -z "$UNIXNU_UNIQUE_CHIP_ID" ] || [ "$UNIXNU_UNIQUE_CHIP_ID" = "00000001" ]; then
+  echo "FATAL: UNIXNU_UNIQUE_CHIP_ID must be a unique per-device seed, not the default 00000001" >&2
+  exit 1
+fi
 : "${UNIXNU_LAB_PASSWORD:?UNIXNU_LAB_PASSWORD must be set (prepare-macos-install.py refuses to run without it)}"
 export UNIXNU_LAB_PASSWORD
 

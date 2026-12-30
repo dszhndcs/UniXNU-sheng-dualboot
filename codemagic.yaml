@@ -9,9 +9,11 @@ workflows:
     environment:
       xcode: 26.6
       vars:
-        # Official public default platform seed; matches the existing installation unless
-        # the previous build used a custom unique_chip_id.
-        UNIXNU_UNIQUE_CHIP_ID: "00000001"
+        # Unique per-device identity seed (8 hex). DO NOT change after first install:
+        # it seeds the device UUID/serial (Apple ID identity) and Wi-Fi/BT MACs.
+        # Using the official default 00000001 collides across devices and gets the
+        # Apple ID locked. Kept in sync with ../../device-identity.txt.
+        UNIXNU_UNIQUE_CHIP_ID: "d0f0a6a1"
         # Official public default administrator password. prepare-macos-install.py
         # refuses to run without it. Change this password on first macOS login.
         UNIXNU_LAB_PASSWORD: "password"
