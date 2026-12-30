@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Codemagic step 2: build macOS 27.3 (26C5035r) images and the complete root storage.
+# Equivalent to .github/workflows/macos-lab.yml with page_size=16k, ram=12gb, root_storage=true.
+set -euo pipefail
+
+DEVICE="$CM_BUILD_DIR"
+CORE="$DEVICE/UniXNU"
+WORK="$CORE/out/sheng/macos-27.3-26C5035r/sheng_macos"
+export UNIXNU_ROOT="$CORE"
+export UNIXNU_UNIQUE_CHIP_ID="${UNIXNU_UNIQUE_CHIP_ID:-00000001}"
+: "${UNIXNU_LAB_PASSWORD:?UNIXNU_LAB_PASSWORD must be set (prepare-macos-install.py refuses to run without it)}"
+export UNIXNU_LAB_PASSWORD
+
+echo "=== defconfig + fetch ==="
+cd "$CORE"
+./unixnu defconfig sheng_macos_defconfig -D "$DEVICE" --os macos-27
+./unixnu fetch --os macos-27
+
+echo "=== prepare fresh macOS Data seed and signed root windows ==="
+python3 "$DEVICE/scripts/prepare-macos-install.py"
+
+echo "=== package boot / payload / kernel (12 GB RAM, 16 KiB pages, NativeMetal) ==="
+cd "$DEVICE"
+scripts/package.sh \
+  --os macos-27 \
+  --page-size 16k \
+  --ram 12gb \
+  --gpu-backend native \
+  --unixnu "$CORE" \
+  --uefi "$DEVICE/uefi-sheng"
+
+echo "=== build root storage (verified root windows) ==="
+cd "$CORE"
+python3 - <<'PY'
+import os, subprocess, sys
+sys.path.insert(0, 'scripts')
+from unixnu.cli import parser
+from unixnu.config import Context
+device = os.environ['CM_BUILD_DIR']
+ctx = Context(parser().parse_args(['build', 'userdata', '-D', device, '--os', 'macos-27']))
+objects = []
+for window in ctx.board['userdata']['windows']:
+    name = window['name']
+    objects += ['--object', f'{name}.vroot={ctx.tree}/build/verified-root-{name}/hashes.bin']
+subprocess.run(['./unixnu', 'build', 'userdata', '--os', 'macos-27', *objects], check=True)
+PY
+
+echo "=== built files ==="
+ls -l "$WORK/boot/" "$WORK/payload/payload.img" "$WORK/userdata/"

@@ -1,0 +1,34 @@
+# Codemagic build for the dual-system sheng (Xiaomi Pad 6S Pro) macOS 27.3 rebuild.
+# Uses the pinned v1.1.2 sources on branch sheng-dualboot-rebuild.
+# Produces images and verification reports ONLY. No flashing happens here.
+workflows:
+  sheng-macos-27-dualboot:
+    name: sheng macOS 27.3 dualboot rebuild (v1.1.2)
+    instance_type: mac_mini_m2
+    max_build_duration: 360
+    environment:
+      xcode: latest
+      vars:
+        # Official public default platform seed; matches the existing installation unless
+        # the previous build used a custom unique_chip_id.
+        UNIXNU_UNIQUE_CHIP_ID: "00000001"
+        # Official public default administrator password. prepare-macos-install.py
+        # refuses to run without it. Change this password on first macOS login.
+        UNIXNU_LAB_PASSWORD: "password"
+        UNIXNU_IPSW_JOBS: "16"
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: sheng-dualboot-rebuild
+          include_source: true
+    scripts:
+      - name: Pinned sources, toolchain, dualboot patch and layout check
+        script: bash scripts/ci-prepare.sh
+      - name: Build macOS 27.3 images and root storage
+        script: bash scripts/ci-build.sh
+      - name: Stage artifacts and final verification
+        script: bash scripts/ci-stage.sh
+    artifacts:
+      - artifacts/**
