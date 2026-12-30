@@ -4,8 +4,9 @@
 set -euo pipefail
 
 # Ensure the Rust toolchain (installed in the previous step) is on PATH for the
-# NativeMetal plugin build. Belt-and-braces with the /usr/local/bin symlinks.
-export PATH="$HOME/.cargo/bin:$PATH"
+# NativeMetal plugin build. Homebrew's rustup is keg-only, so the proxies live
+# under $(brew --prefix rustup)/bin. Belt-and-braces with the Homebrew bin symlinks.
+export PATH="$(brew --prefix rustup)/bin:$PATH"
 
 DEVICE="$CM_BUILD_DIR"
 CORE="$DEVICE/UniXNU"

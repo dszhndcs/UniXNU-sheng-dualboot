@@ -98,7 +98,8 @@ ln -sf "$LLD_PREFIX/bin/lld-link" "$TOOLCHAIN_DIR/lld-link"
   echo "UNIXNU_ROOT=$DEVICE/UniXNU"
   echo "UNIXNU_IPSW_JOBS=16"
 } >> "$CM_ENV"
-EXTRA_PATH="$HOME/.cargo/bin:$BISON_PREFIX/bin"
+RUSTUP_BIN="$(brew --prefix rustup)/bin"
+EXTRA_PATH="$RUSTUP_BIN:$BISON_PREFIX/bin"
 if [ -d "$DEVICE/.ci-bin" ]; then EXTRA_PATH="$DEVICE/.ci-bin:$EXTRA_PATH"; fi
 echo "PATH=$EXTRA_PATH:$PATH" >> "$CM_ENV"
 
@@ -109,14 +110,16 @@ fi
 rustup toolchain install "$RUST_CHANNEL" --profile minimal --component rust-src
 rustup default "$RUST_CHANNEL"
 
-# The later build steps run with Codemagic's default PATH, which does not include
-# $HOME/.cargo/bin, so the NativeMetal plugin build fails with "cargo: missing".
-# Put cargo/rustc/rustup onto the default PATH (same approach used for ipsw above).
-export PATH="$HOME/.cargo/bin:$PATH"
-command -v cargo >/dev/null || { echo "FATAL: cargo not found after rustup install" >&2; exit 1; }
-command -v rustc >/dev/null || { echo "FATAL: rustc not found after rustup install" >&2; exit 1; }
+# Homebrew's rustup formula is keg-only and places its cargo/rustc/rustup proxies
+# under $(brew --prefix rustup)/bin (NOT the standard $HOME/.cargo/bin), which is
+# why the NativeMetal plugin build reported "cargo: missing". Add that directory
+# to PATH and symlink the binaries onto the default Homebrew bin path.
+RUSTUP_BIN="$(brew --prefix rustup)/bin"
+export PATH="$RUSTUP_BIN:$PATH"
+command -v cargo >/dev/null || { echo "FATAL: cargo not found under $RUSTUP_BIN" >&2; ls -la "$RUSTUP_BIN" || true; exit 1; }
+command -v rustc >/dev/null || { echo "FATAL: rustc not found under $RUSTUP_BIN" >&2; exit 1; }
 for b in cargo rustc rustup; do
-  ln -sf "$HOME/.cargo/bin/$b" /usr/local/bin/$b 2>/dev/null || true
+  ln -sf "$RUSTUP_BIN/$b" "$(brew --prefix)/bin/$b" 2>/dev/null || true
 done
 cargo --version
 rustc --version
