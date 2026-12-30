@@ -48,7 +48,27 @@ DEVELOPER_DIR="$XCODE_DEV" xcrun --sdk iphoneos --show-sdk-version
 
 echo "=== Build tools ==="
 export HOMEBREW_NO_AUTO_UPDATE=1
-brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup unifdef openssl@3 zstd blacktop/tap/ipsw glslang
+brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup unifdef openssl@3 zstd glslang
+
+# ipsw fetches the AEA key for the encrypted root images (UniXNU/scripts/unixnu/ipsw.py
+# calls `ipsw fw aea --key`). The blacktop/tap/ipsw cask is broken against current
+# Homebrew ("invalid 'zap' stanza: wrong number of arguments"), so install the official
+# prebuilt macOS arm64 binary directly from GitHub releases instead of the cask.
+IPSW_VER="3.1.764"
+IPSW_BIN_DIR="$DEVICE/.ci-bin"
+mkdir -p "$IPSW_BIN_DIR"
+curl -fL --retry 3 --retry-all-errors \
+  "https://github.com/blacktop/ipsw/releases/download/v${IPSW_VER}/ipsw_${IPSW_VER}_macOS_arm64.tar.gz" \
+  -o "$IPSW_BIN_DIR/ipsw.tar.gz"
+tar -xzf "$IPSW_BIN_DIR/ipsw.tar.gz" -C "$IPSW_BIN_DIR"
+IPSW_BIN="$(find "$IPSW_BIN_DIR" -maxdepth 2 -type f -name ipsw 2>/dev/null | head -n1 || true)"
+[ -n "$IPSW_BIN" ] || { echo "ipsw binary not found after extraction" >&2; exit 1; }
+chmod +x "$IPSW_BIN"
+if [ "$IPSW_BIN" != "$IPSW_BIN_DIR/ipsw" ]; then
+  ln -sf "$IPSW_BIN" "$IPSW_BIN_DIR/ipsw"
+fi
+ln -sf "$IPSW_BIN_DIR/ipsw" /usr/local/bin/ipsw 2>/dev/null || true
+"$IPSW_BIN_DIR/ipsw" version
 
 if ! python3 -c 'import tomllib' 2>/dev/null; then
   brew install python@3.14
