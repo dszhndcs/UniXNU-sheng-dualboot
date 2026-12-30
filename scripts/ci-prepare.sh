@@ -30,6 +30,8 @@ clone_pinned NativeMetal 2ff51c48d99817a3ae586108388e8a3af4cd219b "$DEVICE/Nativ
 clone_pinned uefi-sheng  f8cd5789f33614fabee0901fbb512b050efbaa58  "$DEVICE/uefi-sheng"  no
 
 echo "=== Xcode ==="
+echo "macOS: $(sw_vers -productVersion) ($(sw_vers -buildVersion))"
+ls -d /Applications/Xcode*.app 2>/dev/null || echo "(no Xcode apps listed)"
 XCODE_DEV=""
 for candidate in /Applications/Xcode-26.6.app /Applications/Xcode_26.6.app; do
   if [ -d "$candidate/Contents/Developer" ]; then XCODE_DEV="$candidate/Contents/Developer"; break; fi
