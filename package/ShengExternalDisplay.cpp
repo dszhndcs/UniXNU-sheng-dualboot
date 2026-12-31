@@ -845,12 +845,7 @@ class ShengExternalDisplay : public IOMobileFramebufferLegacy {
         const uint64_t absT = hwVblankAbs ? hwVblankAbs : mach_absolute_time();
         const uint64_t contT = hwVblankCont ? hwVblankCont : mach_continuous_time();
 
-        // The vsync client queue head (kLegacyVsyncClients) is read directly from the
-        // IOMobileFramebufferLegacy instance and can disagree with the native
-        // swap_notify_dispatch_gated traversal on newer macOS builds (26C5035r moved
-        // fields vs 24A446). Sending the notify while connected is a no-op on an empty
-        // queue, so drop the gate and let the native dispatcher walk the real queue.
-        if (connected) {
+        if (connected && vsyncWanted()) {
             lastVsyncSent = absT;
             native_legacy_vsync_notify(this, absT, contT, vsyncInterval);
             __atomic_fetch_add(&gExtStats[10], 1u, __ATOMIC_RELAXED);
