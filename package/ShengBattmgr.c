@@ -622,23 +622,9 @@ void sheng_battmgr_snapshot(const ShengBattmgr *b, ShengBatterySnapshot *s)
     s->external_known = HAS(BmUsbOnline);
     s->status_known = HAS(BmStatus);
     s->external = HAS(BmUsbOnline) && V(BmUsbOnline) != 0;
-    /* Sum the fuel gauges that answered completely (each is a remaining/full pair). A single
-     * healthy gauge keeps the percentage right. sheng's second-cell gauge is known to answer with
-     * a bogus remaining charge (~0) while its full charge is intact, which halves the summed
-     * percentage; treat a remaining below 1% of its full as an invalid read and drop that gauge. */
-    const int g1 = HAS(BmGauge1Remaining) && HAS(BmGauge1Full);
-    const int g2 = HAS(BmGauge2Remaining) && HAS(BmGauge2Full);
-    int64_t remaining = 0, full = 0;
-    if (g1) {
-        const int64_t r = (int64_t)(uint32_t)V(BmGauge1Remaining);
-        const int64_t f = (int64_t)(uint32_t)V(BmGauge1Full);
-        if (f <= 0 || r * 100 >= f) { remaining += r; full += f; }
-    }
-    if (g2) {
-        const int64_t r = (int64_t)(uint32_t)V(BmGauge2Remaining);
-        const int64_t f = (int64_t)(uint32_t)V(BmGauge2Full);
-        if (f <= 0 || r * 100 >= f) { remaining += r; full += f; }
-    }
+    const int gauges = HAS(BmGauge1Remaining) && HAS(BmGauge1Full) && HAS(BmGauge2Remaining) && HAS(BmGauge2Full);
+    const int64_t remaining = gauges ? (int64_t)(uint32_t)V(BmGauge1Remaining) + (uint32_t)V(BmGauge2Remaining) : 0;
+    const int64_t full = gauges ? (int64_t)(uint32_t)V(BmGauge1Full) + (uint32_t)V(BmGauge2Full) : 0;
     int percent = full > 0 ? (int)((remaining * 100 + full / 2) / full) : HAS(BmCapacity) ? (V(BmCapacity) + 50) / 100 : 0;
     s->percent = percent < 0 ? 0 : percent > 100 ? 100 : percent;
     s->charge_known = full > 0 || HAS(BmCapacity);
@@ -661,8 +647,8 @@ void sheng_battmgr_snapshot(const ShengBattmgr *b, ShengBatterySnapshot *s)
     /* -40 to 90 C; the firmware answers a fixed out-of-range value when it has no reading */
     s->temperature_valid = HAS(BmTemperature) && V(BmTemperature) >= -4000 && V(BmTemperature) <= 9000;
     s->temperature = s->temperature_valid ? V(BmTemperature) : 0;
-    s->raw_mah = (g1 || g2) && remaining > 0 ? (int)(remaining > 100000 ? remaining / 1000 : remaining)
-                                             : HAS(BmCharge) ? V(BmCharge) / 1000 : 0;
+    s->raw_mah = gauges && remaining > 0 ? (int)(remaining > 100000 ? remaining / 1000 : remaining)
+                                         : HAS(BmCharge) ? V(BmCharge) / 1000 : 0;
     s->full_mah = HAS(BmFull) ? V(BmFull) / 1000 : 0;
     s->design_mah = HAS(BmDesign) ? V(BmDesign) / 1000 : 0;
     s->cycles = HAS(BmCycles) ? V(BmCycles) : 0;
