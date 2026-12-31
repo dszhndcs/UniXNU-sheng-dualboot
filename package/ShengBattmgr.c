@@ -622,14 +622,23 @@ void sheng_battmgr_snapshot(const ShengBattmgr *b, ShengBatterySnapshot *s)
     s->external_known = HAS(BmUsbOnline);
     s->status_known = HAS(BmStatus);
     s->external = HAS(BmUsbOnline) && V(BmUsbOnline) != 0;
-    /* Sum whichever fuel gauges answered completely (each is a remaining/full pair). A single healthy
-     * gauge keeps the percentage correct instead of discarding the whole reading to the capacity
-     * property just because the other gauge did not answer. */
+    /* Sum the fuel gauges that answered completely (each is a remaining/full pair). A single
+     * healthy gauge keeps the percentage right. sheng's second-cell gauge is known to answer with
+     * a bogus remaining charge (~0) while its full charge is intact, which halves the summed
+     * percentage; treat a remaining below 1% of its full as an invalid read and drop that gauge. */
     const int g1 = HAS(BmGauge1Remaining) && HAS(BmGauge1Full);
     const int g2 = HAS(BmGauge2Remaining) && HAS(BmGauge2Full);
     int64_t remaining = 0, full = 0;
-    if (g1) { remaining += (int64_t)(uint32_t)V(BmGauge1Remaining); full += (int64_t)(uint32_t)V(BmGauge1Full); }
-    if (g2) { remaining += (int64_t)(uint32_t)V(BmGauge2Remaining); full += (int64_t)(uint32_t)V(BmGauge2Full); }
+    if (g1) {
+        const int64_t r = (int64_t)(uint32_t)V(BmGauge1Remaining);
+        const int64_t f = (int64_t)(uint32_t)V(BmGauge1Full);
+        if (f <= 0 || r * 100 >= f) { remaining += r; full += f; }
+    }
+    if (g2) {
+        const int64_t r = (int64_t)(uint32_t)V(BmGauge2Remaining);
+        const int64_t f = (int64_t)(uint32_t)V(BmGauge2Full);
+        if (f <= 0 || r * 100 >= f) { remaining += r; full += f; }
+    }
     int percent = full > 0 ? (int)((remaining * 100 + full / 2) / full) : HAS(BmCapacity) ? (V(BmCapacity) + 50) / 100 : 0;
     s->percent = percent < 0 ? 0 : percent > 100 ? 100 : percent;
     s->charge_known = full > 0 || HAS(BmCapacity);
