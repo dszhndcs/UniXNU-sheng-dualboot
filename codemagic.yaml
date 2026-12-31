@@ -20,6 +20,11 @@ workflows:
         # Same 97 GiB as board.toml; scripts/unixnu/runtime.py honours this override too.
         UNIXNU_DATA_GIB: "97"
         UNIXNU_IPSW_JOBS: "16"
+        # Fail the build instead of silently skipping if the fingerprint/Keymaster
+        # TAs (fpcsheng.mbn, keymint.mbn) are missing. They are extracted from the
+        # pinned official firmware archive during preflight and staged by
+        # scripts/stage-fingerprint-firmware.py (now listed in board.toml firmware_tools).
+        UNIXNU_REQUIRE_FINGERPRINT_TA: "1"
         HOMEBREW_NO_AUTO_UPDATE: "1"
     triggering:
       events:
