@@ -30,6 +30,18 @@ cd "$CORE"
 echo "=== prepare fresh macOS Data seed and signed root windows ==="
 python3 "$DEVICE/scripts/prepare-macos-install.py"
 
+echo "=== download + extract official firmware (fingerprint/Keymaster TAs) ==="
+# The board.toml [firmware] preflight that runs download-sheng-firmware.py +
+# extract-sheng-firmware.py is invoked by UniXNU's firmware.build() step, which
+# runs AFTER runtime.prepare(). runtime.prepare() is what runs the board.toml
+# firmware_tools (stage-video/stage-devauth/stage-fingerprint). So without this,
+# stage-fingerprint-firmware.py runs before fpcsheng.mbn/keymint.mbn exist and
+# fails the build. Run the download + extract once here (they are idempotent and
+# the later firmware.build() preflight early-exits) so the TAs are present first.
+cd "$DEVICE"
+python3 scripts/download-sheng-firmware.py
+python3 scripts/extract-sheng-firmware.py --delete-archive
+
 echo "=== package boot / payload / kernel (12 GB RAM, 16 KiB pages, NativeMetal) ==="
 cd "$DEVICE"
 scripts/package.sh \
