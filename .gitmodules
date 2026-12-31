@@ -27,4 +27,4 @@
 	url = https://github.com/UniXNU/QcomCamera.git
 [submodule "drivers/NativeTouchID"]
 	path = drivers/NativeTouchID
-	url = https://github.com/jnfyx/NativeTouchID.git
+	url = https://github.com/dszhndcs/NativeTouchID.git
