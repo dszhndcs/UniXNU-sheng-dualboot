@@ -68,12 +68,6 @@ uint32_t native_aks_lock_state(void) {
     }
     return (uint32_t)cached;
 }
-// Biometric (Touch ID) data is unlocked whenever the software keybag reports an unlocked
-// lock state. FingerprintProbe queries this through SHENG_FP_CTL_BIO_UNLOCKED; a missing
-// symbol made that query return ENOTSUP and forced a passcode on every lock/unlock.
-int native_aks_bio_unlocked(void) {
-    return native_aks_lock_state() == 0u ? 0 : 1;
-}
 // On macOS, per-user bag handles (< -3 except AKSHandle.systemKeychain = -6) report kIOReturnNotFound by default so
 // LocalAuthentication verifies the login password via PAM/OpenDirectory; aks-user-notfound=0 disables this on macOS
 // (and =1 enables it elsewhere).
